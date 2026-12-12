@@ -59,6 +59,8 @@ textarea{min-height:70px;resize:vertical}
 .okline{margin-top:8px;padding:10px 12px;border-radius:10px;background:#e7f4ec;color:#1e6b3f;font-weight:600;font-size:14px}
 .lnk{background:none;border:0;color:var(--pri2);text-decoration:underline;font:inherit;font-weight:500;cursor:pointer;margin-left:6px}
 .okb{margin-top:10px;padding:11px}
+.foto{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:10px;padding:11px;border:1.5px dashed #00998a;border-radius:10px;cursor:pointer;font-weight:600;color:#0f4b55;background:#fff;font-size:14px}
+.foto input{display:none}.fprev{margin-top:8px;position:relative}.fprev img{width:100%;max-height:200px;object-fit:cover;border-radius:10px;display:block}.fprev button{position:absolute;top:6px;right:6px;background:rgba(0,0,0,.6);color:#fff;border:0;border-radius:14px;padding:4px 10px;font-size:12px}
 .progs{display:grid;gap:8px}.progs button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;padding:14px;border:1.5px solid #dbe4e6;border-radius:12px;background:#fff;font:inherit;cursor:pointer;color:var(--txt)}.progs button small{color:var(--mut)}.progs button.on{border-color:var(--pri2);background:#e9f5f6}
 .pocq.falta{background:#fff6e0;border-radius:10px;padding-left:8px;padding-right:8px}
 .pocq{border-top:1px solid #edf1f2;padding:12px 0}.pocq label{margin-top:0}
@@ -237,12 +239,12 @@ function render(){
 function crit(num){const q=perguntas().find(q=>q.num===num);return q&&q.crit}
 function resp(num,v){R[num].r=R[num].r===v?"":v;R[num].ok=false;document.querySelectorAll(`#q${num} .sn button`).forEach(b=>b.classList.toggle("on",b.classList.contains(R[num].r)));$("q"+num).classList.remove("falta");extra(num);calc()}
 function extra(num){const x=$("x"+num),o=R[num];
-  if((o.r==="N"||o.r==="NA")&&o.ok){x.innerHTML=`<div class="okline">✔ ${o.r==="N"?(o.prazo===VA?"Corrigido na hora (Ver e Agir)":"Ação registrada · "+esc(o.prazo)):"Justificado"} <button class="lnk" onclick="R[${num}].ok=false;extra(${num})">editar</button></div>`;return}
+  if((o.r==="N"||o.r==="NA")&&o.ok){x.innerHTML=`<div class="okline">✔ ${o.r==="N"?(o.prazo===VA?"Corrigido na hora (Ver e Agir)":"Ação registrada · "+esc(o.prazo)):"Justificado"}${FOTOS[num]?" · 📷":""} <button class="lnk" onclick="R[${num}].ok=false;extra(${num})">editar</button></div>`;return}
   if(o.r==="N")x.innerHTML=`<div class="nc"><label style="margin-top:0">O que está errado?</label><textarea placeholder="Descreva a não conformidade" oninput="R[${num}].obs=this.value">${esc(o.obs)}</textarea>
    <div class="row2"><div><label>Ação / prazo</label><select onchange="R[${num}].prazo=this.value;extra(${num})">${PRAZOS.map(p=>`<option${p===o.prazo?" selected":""}>${p}</option>`).join("")}</select></div>
    <div><label>Responsável</label><input placeholder="Nome" value="${esc(o.resp)}" oninput="R[${num}].resp=this.value"></div></div>
    ${o.prazo===VA?`<label>Como foi resolvido na hora?</label><textarea placeholder="Ex.: motor desligado e calço colocado na hora" oninput="R[${num}].va=this.value">${esc(o.va||"")}</textarea>`:`<p class="hint">Prazo sugerido pela criticidade ${crit(num)}. Se deu para corrigir na hora, escolha "Ver e Agir".</p>`}
-   <div class="err" id="ex${num}"></div><button class="btn okb" onclick="okNC(${num})">OK</button></div>`;
+   ${fotoUI(num)}<div class="err" id="ex${num}"></div><button class="btn okb" onclick="okNC(${num})">OK</button></div>`;
   else if(o.r==="NA")x.innerHTML=`<div class="nc na"><label style="margin-top:0">Por que não se aplica?</label><textarea placeholder="Justificativa" oninput="R[${num}].obs=this.value">${esc(o.obs)}</textarea><div class="err" id="ex${num}"></div><button class="btn okb" onclick="okNC(${num})">OK</button></div>`;
   else x.innerHTML="";}
 function okNC(num){const o=R[num];let m="";
@@ -285,7 +287,9 @@ function renderPOC(){
     else if(tipo==="DATA")f=`<input type="date" value="${esc(v)}" onchange="R[${num}].v=this.value;calc()">`;
     else f=`<input value="${esc(v)}" oninput="R[${num}].v=this.value;calc()">`;
     k++;h.push(`<div class="pocq" id="q${num}"><label>${k}. ${esc(txt)}</label>${f}${ori?`<p class="hint">${esc(ori)}</p>`:""}</div>`)});
-  if(g)h.push(`</div>`);$("qs").innerHTML=h.join("");calc();
+  if(g)h.push(`</div>`);
+  if(PV(85)==="Sim")h.push(`<div class="card"><h2>📷 Foto do desvio</h2><p class="hint" style="margin-top:0">Opcional. Fotografe a condição ou o local, sem mostrar o rosto do colaborador.</p>${fotoUI("poc")}</div>`);
+  $("qs").innerHTML=h.join("");calc();
 }
 function pocSet(num,val,rer){R[num].v=val;
   if(num===95&&val){const b=BANCO.find(b=>b[0]===val);if(b){const d=new Date();d.setDate(d.getDate()+b[2]);R[100].v=d.toISOString().slice(0,10);R[101].v=b[3];if(!PV(99))R[99].v=b[3];if(!PV(98))R[98].v=b[0]+". Evidência esperada: "+b[1]+".";rer=true}}
@@ -316,33 +320,47 @@ function enviar(){
     r=vis.map(q=>{x[q[0]]=PV(q[0]).trim();return q[0]+"T"}).join(",");
     ac=[];if(PV(85)==="Sim")[95,96,97].forEach(n=>{const b=BANCO.find(b=>b[0]===PV(n));if(!b)return;
       let dias=b[2];if(n===95&&PV(100)){const t=new Date(PV(100)+"T12:00:00");dias=Math.max(0,Math.round((t-new Date())/864e5))}
-      ac.push([n,"Desvio: "+PV(86)+" | "+PV(87)+" | Como: "+PV(98)+" | Evidência esperada: "+b[1],dias,(PV(101)||b[3]).trim(),"",(n===95?"Ação principal: ":"Ação complementar: ")+b[0],PV(94)])});
+      ac.push([n,"Desvio: "+PV(86)+" | "+PV(87)+" | Como: "+PV(98)+" | Evidência esperada: "+b[1],dias,(PV(101)||b[3]).trim(),"",(n===95?"Ação principal: ":"Ação complementar: ")+b[0],PV(94),FOTOS.poc?EVID+cod+"_poc.jpg":""])});
     apl={Tema:"",IPS:null,NC_Alta:0,NC_Media:0,NC_Baixa:0};
   }else{
     const qs=perguntas().filter(q=>R[q.num].r&&(q.tipo!=="TX"||R[q.num].r.trim()));const ips=calc();const n=c=>qs.filter(q=>R[q.num].r==="N"&&q.crit===c).length;
     const DIAS={[VA]:0,"Até 7 dias":7,"Até 15 dias":15,"Até 30 dias":30,"Mais de 30 dias - SESuite":60};const C={S:"S",N:"N",NA:"A"};
     r=qs.map(q=>{const a=R[q.num];if(q.tipo==="TX"){x[q.num]=a.r.trim();return q.num+"T"}if(a.r!=="S"&&a.obs.trim())o[q.num]=a.obs.trim();return q.num+C[a.r]}).join(",");
-    ac=qs.filter(q=>R[q.num].r==="N").map(q=>{const a=R[q.num];return [q.num,a.obs.trim(),DIAS[a.prazo]??30,a.resp.trim(),a.prazo===VA?(a.va||"").trim():"","",""]});
+    ac=qs.filter(q=>R[q.num].r==="N").map(q=>{const a=R[q.num];return [q.num,a.obs.trim(),DIAS[a.prazo]??30,a.resp.trim(),a.prazo===VA?(a.va||"").trim():"","","",FOTOS[q.num]?EVID+cod+"_"+q.num+".jpg":""]});
     apl={Tema:prog==="IPS"?"":sel.map(t=>t.replace(/^\d+\.\d+ – /,"")).join(", "),IPS:ips,NC_Alta:n("Alta"),NC_Media:n("Média"),NC_Baixa:n("Baixa")};
   }
   const payload=JSON.stringify({v:3,apl,r,o,x,a:ac});
   const v={prog,cod,nome:$("nome").value.trim(),matr:$("matr").value.trim(),unid,setor,email,p1:"~"+payload,pol:"Li e concordo com a Política de Uso"};
   const body={};Object.keys(v).forEach(k=>{if(v[k])body[FQ[k]]=v[k]});
-  ultimo={cod,body};const b=$("bNext");b.disabled=true;b.innerHTML='<span class="spin"></span>Enviando…';
-  post(body).then(ok=>{if(!ok)fila(body,cod);tela(ok,cod)});
+  const fotos=[];
+  if(prog==="POC"){if(FOTOS.poc&&ac.length)fotos.push({n:cod+"_poc.jpg",b:FOTOS.poc.split(",")[1]})}
+  else ac.forEach(a=>{if(FOTOS[a[0]])fotos.push({n:cod+"_"+a[0]+".jpg",b:FOTOS[a[0]].split(",")[1]})});
+  ultimo={cod,body,fotos};const b=$("bNext");b.disabled=true;b.innerHTML='<span class="spin"></span>Enviando…';
+  envia(body,fotos).then(ok=>{if(!ok)fila(body,cod,fotos);tela(ok,cod)});
 }
 let ultimo=null;
-async function post(body){try{const r=await fetch(HOOK,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});return r.ok}catch(e){return false}}
+const FOTO_HOOK="https://defaultc97b65076a4446de9a282d9dd32567.84.environment.api.powerplatform.com:443/powerautomate/automations/direct/cu/00/workflows/1056fa5fc11a4ddb8fd2b841301ff600/triggers/manual/paths/invoke?api-version=1&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=ipkD4GQiKklMRTzPhJLjFGk2dDxNgOGLev4lYGrXbxI";
+const EVID="https://cmhospitalar.sharepoint.com/sites/SMA-Aplicativos/IPSPOC_Evidencias/";
+var FOTOS={};
+function fotoUI(k){const f=FOTOS[k];const kk=typeof k==="number"?k:"'"+k+"'";
+  return f?`<div class="fprev"><img src="${f}" alt="foto"><button type="button" onclick="tiraFoto(${kk})">✕ remover</button></div>`
+   :`<label class="foto">📷 Tirar ou anexar foto <small style="font-weight:400;color:var(--mut)">(opcional)</small><input type="file" accept="image/*" capture="environment" onchange="pegaFoto(${kk},this)"></label>`}
+function refFoto(k){if(k==="poc"){const y=window.scrollY;renderPOC();window.scrollTo(0,y)}else extra(k)}
+function tiraFoto(k){delete FOTOS[k];refFoto(k)}
+function pegaFoto(k,inp){const file=inp.files&&inp.files[0];if(!file)return;const rd=new FileReader();
+  rd.onload=()=>{const im=new Image();im.onload=()=>{const M=1280,s=Math.min(1,M/Math.max(im.width,im.height));const c=document.createElement("canvas");c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);c.getContext("2d").drawImage(im,0,0,c.width,c.height);FOTOS[k]=c.toDataURL("image/jpeg",0.7);refFoto(k)};im.onerror=()=>alert("Não consegui abrir essa imagem. Tente outra foto.");im.src=rd.result};rd.readAsDataURL(file)}
+async function envia(body,fotos){if(!(await post(body)))return false;const rest=[];for(const f of (fotos||[])){if(!(await post(f,FOTO_HOOK)))rest.push(f)}if(rest.length)fila(null,"fotos-"+Date.now(),rest);return true}
+async function post(body,url){try{const r=await fetch(url||HOOK,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});return r.ok}catch(e){return false}}
 function getFila(){try{return JSON.parse(ls.get("ipspoc_fila")||"[]")}catch(e){return []}}
-function fila(body,cod){const f=getFila();if(!f.some(i=>i.cod===cod))f.push({cod,body});ls.set("ipspoc_fila",JSON.stringify(f))}
-async function filaEnviar(){const f=getFila();if(!f.length)return;const rest=[];for(const i of f){if(!(await post(i.body)))rest.push(i)}ls.set("ipspoc_fila",JSON.stringify(rest))}
+function fila(body,cod,fotos){const f=getFila();if(!f.some(i=>i.cod===cod))f.push({cod,body,fotos:fotos||[]});try{ls.set("ipspoc_fila",JSON.stringify(f))}catch(e){f[f.length-1].fotos=[];try{ls.set("ipspoc_fila",JSON.stringify(f))}catch(e2){}}}
+async function filaEnviar(){const f=getFila();if(!f.length)return;const rest=[];for(const i of f){if(i.body){if(!(await envia(i.body,i.fotos)))rest.push(i)}else{const r2=[];for(const x of (i.fotos||[])){if(!(await post(x,FOTO_HOOK)))r2.push(x)}if(r2.length)rest.push({...i,fotos:r2})}}ls.set("ipspoc_fila",JSON.stringify(rest))}
 function tela(ok,cod){go(5);$("okCod").textContent=cod;$("okIc").textContent=ok?"✔":"⏳";$("okIc").style.background=ok?"#e7f4ec":"#fff1d1";$("okIc").style.color=ok?"var(--ok)":"#8a5d00";
   $("okT").textContent=ok?"Registro enviado":"Sem conexão agora";
   $("okP").textContent=ok?"Obrigado! O SMA já recebeu e as ações foram criadas.":"O registro ficou guardado neste celular e será enviado sozinho quando você abrir o app com internet.";
   $("bRetry").classList.toggle("hide",ok)}
-async function reenviar(){if(!ultimo)return;$("bRetry").disabled=true;const ok=await post(ultimo.body);$("bRetry").disabled=false;
+async function reenviar(){if(!ultimo)return;$("bRetry").disabled=true;const ok=await envia(ultimo.body,ultimo.fotos);$("bRetry").disabled=false;
   if(ok){ls.set("ipspoc_fila",JSON.stringify(getFila().filter(i=>i.cod!==ultimo.cod)))}tela(ok,ultimo.cod)}
-function novo(){sel=[];R={};prog="";document.querySelectorAll("#temas input").forEach(c=>{c.checked=false});document.querySelectorAll("#temas label,.progs button").forEach(l=>l.classList.remove("on"));$("temaBox").classList.add("hide");$("aceite").checked=false;go(2)}
+function novo(){sel=[];R={};FOTOS={};prog="";document.querySelectorAll("#temas input").forEach(c=>{c.checked=false});document.querySelectorAll("#temas label,.progs button").forEach(l=>l.classList.remove("on"));$("temaBox").classList.add("hide");$("aceite").checked=false;go(2)}
 init();
 </script>
 </body>
