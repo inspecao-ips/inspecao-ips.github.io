@@ -59,12 +59,15 @@ textarea{min-height:70px;resize:vertical}
 .okline{margin-top:8px;padding:10px 12px;border-radius:10px;background:#e7f4ec;color:#1e6b3f;font-weight:600;font-size:14px}
 .lnk{background:none;border:0;color:var(--pri2);text-decoration:underline;font:inherit;font-weight:500;cursor:pointer;margin-left:6px}
 .okb{margin-top:10px;padding:11px}
+.progs{display:grid;gap:8px}.progs button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;padding:14px;border:1.5px solid #dbe4e6;border-radius:12px;background:#fff;font:inherit;cursor:pointer;color:var(--txt)}.progs button small{color:var(--mut)}.progs button.on{border-color:var(--pri2);background:#e9f5f6}
+.pocq.falta{background:#fff6e0;border-radius:10px;padding-left:8px;padding-right:8px}
+.pocq{border-top:1px solid #edf1f2;padding:12px 0}.pocq label{margin-top:0}
 .prog{font-size:13px;color:var(--mut);text-align:right;margin-top:-4px;margin-bottom:8px}
 </style>
 </head>
 <body>
 <header>
-  <h1>IPS Temático · SMA Viveo</h1>
+  <h1 id="titulo">Inspeção IPS-POC · SMA Viveo</h1>
   <small id="sub">Registro de campo</small>
   <div id="ipsbox" class="hide"><div class="bar"><i id="ipsbar"></i></div><div class="ipsline"><span id="ipstxt">IPS –</span><span id="cnt"></span></div></div>
 </header>
@@ -105,8 +108,13 @@ textarea{min-height:70px;resize:vertical}
 <!-- 2. Temas -->
 <section id="s2" class="hide">
   <div class="card">
-    <h2>Quais temas você vai avaliar?</h2>
-    <div class="temas" id="temas"></div>
+    <h2>O que você vai registrar?</h2>
+    <div class="progs" id="progs">
+      <button onclick="setProg('IPS')" id="pIPS"><b>IPS</b><small>Inspeção mensal · 80 itens</small></button>
+      <button onclick="setProg('IPS_TEMATICO')" id="pIPS_TEMATICO"><b>IPS Temático</b><small>Escolha os temas</small></button>
+      <button onclick="setProg('POC')" id="pPOC"><b>POC</b><small>Observação comportamental</small></button>
+    </div>
+    <div id="temaBox" class="hide"><h3>Quais temas?</h3><div class="temas" id="temas"></div></div>
     <div id="e2" class="err"></div>
   </div>
 </section>
@@ -119,7 +127,7 @@ textarea{min-height:70px;resize:vertical}
   <div class="card">
     <h2>Resumo</h2>
     <div class="big" id="rips">–</div>
-    <div class="res"><div><b id="rA">0</b>NC Alta</div><div><b id="rM">0</b>NC Média</div><div><b id="rB">0</b>NC Baixa</div></div>
+    <div class="res" id="resIPS"><div><b id="rA">0</b>NC Alta</div><div><b id="rM">0</b>NC Média</div><div><b id="rB">0</b>NC Baixa</div></div>
     <p class="hint" id="rinfo"></p>
     <label class="check"><input type="checkbox" id="aceite"> <span>Li e concordo com a Política de Uso e confirmo que as respostas refletem o que observei.</span></label>
     <div id="e4" class="err"></div>
@@ -141,6 +149,7 @@ textarea{min-height:70px;resize:vertical}
 <div class="foot"><div class="in"><button class="btn sec" id="bVoltar" onclick="voltar()">Voltar</button><button class="btn" id="bNext" onclick="avancar()">Continuar</button></div></div>
 
 <script src="data.js"></script>
+<script src="data2.js"></script>
 <script>
 const FORM="https://forms.office.com/Pages/ResponsePage.aspx?id=B2V7yURq3kaaKC2d0yVnhKlh2ciVYmxHs-SBkNO3jxlURE1MNTNUQk5JOFVXVVROREtJTzRBUUNNWC4u";
 const FQ={prog:"r5adedb7c529048ad998139542ef15305",cod:"r4caca506a89942fc9e864b1812ca39f9",nome:"ref20da972b6145e080ed7b37db75aaf3",matr:"r0ff58d513050475c928c3da2b2dd3f98",unid:"r47ed5d8fe39e47eba21336ce71630491",setor:"rbbfae2b338e14ac493b3c8a1c0688a25",email:"re7286bc8b9c342768128148414bf6c9a",p1:"rf814a0b3968b43a5b39191e228fd543b",p2:"rc10f2cee1c7445c3b0f81e0708b83c4c",p3:"ra5cffe7d410f4d6ea7fcab1c29cda579",p4:"r11a903ab32bb482791abf1090dade87a",p5:"ref3328ea02324490a3ec55359b1eef06",p6:"r8abdbbc2e9084f68a2f8f3cfa517ae3c",pol:"ra2c362f9937f4710b4cf0cc92eee7670"};
@@ -148,9 +157,11 @@ const PESO={"Alta":3,"Média":2,"Baixa":1};
 const VA="Ver e Agir (corrigido na hora)";
 const PRAZOS=[VA,"Até 7 dias","Até 15 dias","Até 30 dias","Mais de 30 dias - SESuite"];
 const PRAZO_PAD={"Alta":"Até 7 dias","Média":"Até 15 dias","Baixa":"Até 30 dias"};
+const NOMES={IPS:"IPS mensal",IPS_TEMATICO:"IPS Temático",POC:"POC"};
 const $=id=>document.getElementById(id);
 const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
-let step=0, sel=[], R={};
+const IPSG=Object.fromEntries(Object.entries(IPSM).map(([b,qs])=>[b,qs.map(q=>[q[0],q[1],"SN",q[2],""])]));
+let step=0, sel=[], R={}, prog="";
 
 function init(){
   $("lu").innerHTML=UNIDADES.map(u=>`<option value="${esc(u)}">`).join("");
@@ -159,13 +170,14 @@ function init(){
   $("temas").innerHTML=Object.keys(TEMAS).map((t,i)=>`<label id="tl${i}"><input type="checkbox" value="${i}" onchange="togTema(this)"> ${esc(t.replace(/^\d+\.\d+ – /,""))}</label>`).join("");
   go(ls.get("ipspoc_pol")==="1.0"?1:0);
 }
-function esc(s){return String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
+function esc(s){return String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
 function go(n){step=n;for(let i=0;i<=5;i++)$("s"+i).classList.toggle("hide",i!==n);
   $("bVoltar").classList.toggle("hide",n===0||n===1&&ls.get("ipspoc_pol")==="1.0"||n===5);
   $("bNext").classList.toggle("hide",n===5);
   $("bNext").textContent=n===0?"Li e concordo":n===4?"Enviar":"Continuar";
-  $("ipsbox").classList.toggle("hide",n!==3&&n!==4);
-  $("sub").textContent=["Política de uso","Identificação","Temas","Checklist","Resumo","Envio"][n];
+  $("ipsbox").classList.toggle("hide",!((n===3||n===4)&&prog!=="POC"));
+  $("titulo").textContent=(prog&&n>=3?NOMES[prog]:"Inspeção IPS-POC")+" · SMA Viveo";
+  $("sub").textContent=["Política de uso","Identificação","Programa","Checklist","Resumo","Envio"][n];
   if(n===4)resumo(); window.scrollTo(0,0);}
 function voltar(){if(step>0)go(step-1)}
 function avancar(){
@@ -175,25 +187,33 @@ function avancar(){
     if(!UNIDADES.includes($("unid").value.trim())){$("e1").textContent="Escolha a unidade na lista de sugestões.";return}
     const em=$("email").value.trim(); if(em&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)){$("e1").textContent="E-mail do líder inválido.";return}
     $("e1").textContent="";["nome","matr","unid"].forEach(k=>ls.set("ipspoc_"+k,$(k).value.trim()));return go(2)}
-  if(step===2){if(!sel.length){$("e2").textContent="Escolha pelo menos um tema.";return}$("e2").textContent="";render();return go(3)}
-  if(step===3){const m=falta();if(m){$("e3").textContent=m;$("e3").classList.remove("hide");const el=document.querySelector(".q.falta");if(el)el.scrollIntoView({behavior:"smooth",block:"center"});return}$("e3").classList.add("hide");return go(4)}
+  if(step===2){if(!prog){$("e2").textContent="Escolha IPS, IPS Temático ou POC.";return}
+    if(prog==="IPS_TEMATICO"&&!sel.length){$("e2").textContent="Escolha pelo menos um tema.";return}
+    $("e2").textContent="";prog==="POC"?renderPOC():render();return go(3)}
+  if(step===3){const m=prog==="POC"?faltaPOC():falta();if(m){$("e3").textContent=m;$("e3").classList.remove("hide");const el=document.querySelector(".falta");if(el)el.scrollIntoView({behavior:"smooth",block:"center"});return}$("e3").classList.add("hide");return go(4)}
   if(step===4){if(!$("aceite").checked){$("e4").textContent="Marque o aceite para enviar.";return}$("e4").textContent="";return enviar()}
 }
+function setProg(p){prog=p;R={};["IPS","IPS_TEMATICO","POC"].forEach(k=>$("p"+k).classList.toggle("on",k===p));$("temaBox").classList.toggle("hide",p!=="IPS_TEMATICO");$("e2").textContent=""}
 function togTema(cb){const i=+cb.value;$("tl"+i).classList.toggle("on",cb.checked);sel=Object.keys(TEMAS).filter((t,j)=>$("tl"+j).querySelector("input").checked)}
-function perguntas(){return sel.flatMap(t=>TEMAS[t].map(q=>({num:q[0],txt:q[1],tipo:q[2],crit:q[3],grp:q[4],tema:t})))}
+function grupos(){return prog==="IPS"?IPSG:TEMAS}
+function blocos(){return prog==="IPS"?Object.keys(IPSG):sel}
+function perguntas(){const G=grupos();return blocos().flatMap(t=>G[t].map(q=>({num:q[0],txt:q[1],tipo:q[2],crit:q[3],grp:q[4],tema:t})))}
+
+/* ---------- IPS / IPS Temático ---------- */
 function render(){
-  const h=[];
-  sel.forEach(t=>{h.push(`<div class="card"><h2>${esc(t.replace(/^\d+\.\d+ – /,""))}</h2>`);let g=null;
-    TEMAS[t].forEach((q,i)=>{const [num,txt,tipo,crit,grp]=q;if(grp&&grp!==g){g=grp;h.push(`<h3>${esc(grp)}</h3>`)}
+  const h=[],G=grupos();
+  blocos().forEach(t=>{h.push(`<div class="card"><h2>${esc(t.replace(/^\d+(\.\d+)? – /,""))}</h2>`);let g=null;
+    G[t].forEach((q,i)=>{const [num,txt,tipo,crit,grp]=q;if(grp&&grp!==g){g=grp;h.push(`<h3>${esc(grp)}</h3>`)}
       R[num]=R[num]||{r:"",obs:"",prazo:PRAZO_PAD[crit]||"Até 30 dias",resp:""};
-      h.push(`<div class="q" id="q${num}"><div class="qt"><b>${i+1}.</b>${esc(txt)}${crit?`<span class="tag ${crit}">${crit}</span>`:""}</div>`);
+      const nItem=prog==="IPS"?num:i+1;
+      h.push(`<div class="q" id="q${num}"><div class="qt"><b>${nItem}.</b>${esc(txt)}${crit?`<span class="tag ${crit}">${crit}</span>`:""}</div>`);
       if(tipo==="TX")h.push(`<input placeholder="Resposta (opcional)" value="${esc(R[num].r)}" oninput="R[${num}].r=this.value">`);
       else h.push(`<div class="sn">${["S","N","NA"].map(v=>`<button class="${v}${R[num].r===v?" on":""}" onclick="resp(${num},'${v}')">${v==="S"?"Sim":v==="N"?"Não":"NA"}</button>`).join("")}</div><div id="x${num}"></div>`);
       h.push(`</div>`)});
     h.push(`</div>`)});
   $("qs").innerHTML=h.join("");perguntas().forEach(q=>q.tipo==="SN"&&extra(q.num));calc();
 }
-function crit(num){for(const t of sel){const q=TEMAS[t].find(q=>q[0]===num);if(q)return q[3]}}
+function crit(num){const q=perguntas().find(q=>q.num===num);return q&&q.crit}
 function resp(num,v){R[num].r=R[num].r===v?"":v;R[num].ok=false;document.querySelectorAll(`#q${num} .sn button`).forEach(b=>b.classList.toggle("on",b.classList.contains(R[num].r)));$("q"+num).classList.remove("falta");extra(num);calc()}
 function extra(num){const x=$("x"+num),o=R[num];
   if((o.r==="N"||o.r==="NA")&&o.ok){x.innerHTML=`<div class="okline">✔ ${o.r==="N"?(o.prazo===VA?"Corrigido na hora (Ver e Agir)":"Ação registrada · "+esc(o.prazo)):"Justificado"} <button class="lnk" onclick="R[${num}].ok=false;extra(${num})">editar</button></div>`;return}
@@ -211,35 +231,79 @@ function okNC(num){const o=R[num];let m="";
   o.ok=true;$("q"+num).classList.remove("falta");extra(num);
   const all=perguntas().filter(q=>q.tipo==="SN");const i=all.findIndex(q=>q.num===num);const nx=all.slice(i+1).find(q=>!R[q.num].r);
   if(nx)$("q"+nx.num).scrollIntoView({behavior:"smooth",block:"center"});}
-function calc(){const qs=perguntas().filter(q=>q.tipo==="SN");let s=0,t=0,done=0;
+function calc(){if(prog==="POC")return null;const qs=perguntas().filter(q=>q.tipo==="SN");let s=0,t=0,done=0;
   qs.forEach(q=>{const r=R[q.num].r,p=PESO[q.crit]||1;if(r)done++;if(r==="S"){s+=p;t+=p}if(r==="N")t+=p});
   const ips=t?Math.round(s/t*1000)/10:null;$("ipstxt").textContent="IPS "+(ips===null?"–":ips.toLocaleString("pt-BR")+"%");
   $("ipsbar").style.width=(ips||0)+"%";$("cnt").textContent=done+"/"+qs.length+" respondidas";return ips}
-function falta(){let msg="";document.querySelectorAll(".q.falta").forEach(e=>e.classList.remove("falta"));
+function falta(){let msg="";document.querySelectorAll(".falta").forEach(e=>e.classList.remove("falta"));
   for(const q of perguntas()){if(q.tipo!=="SN")continue;const o=R[q.num];
     if(!o.r){$("q"+q.num).classList.add("falta");msg="Ainda tem pergunta sem resposta.";break}
     if((o.r==="N"||o.r==="NA")&&!o.ok){$("q"+q.num).classList.add("falta");msg="Complete e toque em OK em cada \"Não\" e \"NA\".";break}}
   return msg}
-function resumo(){const ips=calc(),qs=perguntas();const n=c=>qs.filter(q=>R[q.num].r==="N"&&q.crit===c).length;
+
+/* ---------- POC ---------- */
+const PV=n=>(R[n]&&R[n].v)||"";
+function pocVis(q){return !q[5]||PV(q[5])==="Sim"}
+function renderPOC(){
+  const h=[];let g=null;
+  POCQ.forEach(q=>{const [num,item,txt,tipo,opc,cond,ori,grp]=q;R[num]=R[num]||{v:""};if(!pocVis(q))return;
+    if(grp!==g){if(g)h.push(`</div>`);g=grp;h.push(`<div class="card"><h2>${esc(grp==="PRÁTICA COMPORTAMENTAL"?"Prática comportamental":"Melhorias processuais")}</h2>`)}
+    const v=R[num].v;let f="";
+    if(tipo==="SN2")f=`<div class="sn">${["Sim","Não"].map(o=>`<button class="${o==="Sim"?"S":"N"}${v===o?" on":""}" onclick="pocSet(${num},'${o}',true)">${o}</button>`).join("")}</div>`;
+    else if(tipo==="ESCOLHA")f=`<select onchange="pocSet(${num},this.value,${num===94})"><option value="">Selecione…</option>${opc.split(";").map(o=>`<option${o===v?" selected":""}>${esc(o)}</option>`).join("")}</select>`;
+    else if(tipo==="BANCO"){const c=PV(94),sug=BANCO.filter(b=>b[4]===c),out=BANCO.filter(b=>b[4]!==c);
+      const op=b=>`<option${b[0]===v?" selected":""}>${esc(b[0])}</option>`;
+      f=`<select onchange="pocSet(${num},this.value,false)"><option value="">${num===95?"Selecione a ação principal…":"(opcional)"}</option>${sug.length?`<optgroup label="Sugeridas para: ${esc(c)}">${sug.map(op).join("")}</optgroup>`:""}<optgroup label="${sug.length?"Outras ações":"Banco de Ações"}">${out.map(op).join("")}</optgroup></select>`}
+    else if(tipo==="TXL")f=`<textarea oninput="R[${num}].v=this.value">${esc(v)}</textarea>`;
+    else if(tipo==="DATA")f=`<input type="date" value="${esc(v)}" onchange="R[${num}].v=this.value">`;
+    else f=`<input value="${esc(v)}" oninput="R[${num}].v=this.value">`;
+    h.push(`<div class="pocq" id="q${num}"><label>${esc(item)}. ${esc(txt)}</label>${f}${ori?`<p class="hint">${esc(ori)}</p>`:""}</div>`)});
+  if(g)h.push(`</div>`);$("qs").innerHTML=h.join("");
+}
+function pocSet(num,val,rer){R[num].v=val;
+  if(num===95&&val){const b=BANCO.find(b=>b[0]===val);if(b){const d=new Date();d.setDate(d.getDate()+b[2]);R[100].v=d.toISOString().slice(0,10);R[101].v=b[3];if(!PV(99))R[99].v=b[3];rer=true}}
+  if(rer){const y=window.scrollY;renderPOC();window.scrollTo(0,y)}}
+function faltaPOC(){document.querySelectorAll(".falta").forEach(e=>e.classList.remove("falta"));
+  const req=[81,82,85];if(PV(82)==="Sim")req.push(83,84);if(PV(85)==="Sim")req.push(86,87,94,95,100,101);
+  for(const n of req){if(!PV(n).trim()){const el=$("q"+n);if(el)el.classList.add("falta");return "Preencha os campos obrigatórios do POC."}}
+  if(PV(82)!=="Sim"&&PV(85)!=="Sim")return "Registre pelo menos um comportamento (seguro ou inseguro).";
+  return ""}
+
+/* ---------- resumo e envio ---------- */
+function resumo(){
+  if(prog==="POC"){$("rips").textContent="POC";$("resIPS").classList.add("hide");
+    const na=[95,96,97].filter(n=>PV(n)).length;
+    $("rinfo").textContent=`Comportamento seguro: ${PV(82)} · inseguro: ${PV(85)}${PV(85)==="Sim"?` · ${na} ação(ões) do Banco de Ações`:""} · ${$("unid").value} · ${$("setor").value}`;return}
+  $("resIPS").classList.remove("hide");
+  const ips=calc(),qs=perguntas();const n=c=>qs.filter(q=>R[q.num].r==="N"&&q.crit===c).length;
   $("rips").textContent=ips===null?"–":ips.toLocaleString("pt-BR")+"%";$("rA").textContent=n("Alta");$("rM").textContent=n("Média");$("rB").textContent=n("Baixa");
-  $("rinfo").textContent=$("unid").value+" · "+$("setor").value+" · "+sel.length+" tema(s)";}
+  $("rinfo").textContent=$("unid").value+" · "+$("setor").value+(prog==="IPS_TEMATICO"?" · "+sel.length+" tema(s)":" · IPS mensal");}
 function enviar(){
   const d=new Date(),p=n=>String(n).padStart(2,"0");
-  const cod="IPS_TEMATICO-"+d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+"-"+p(d.getHours())+p(d.getMinutes())+p(d.getSeconds())+"-"+Math.random().toString(36).slice(2,5).toUpperCase();
-  const qs=perguntas().filter(q=>R[q.num].r&&(q.tipo!=="TX"||R[q.num].r.trim()));const ips=calc();const n=c=>qs.filter(q=>R[q.num].r==="N"&&q.crit===c).length;
+  const cod=prog+"-"+d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+"-"+p(d.getHours())+p(d.getMinutes())+p(d.getSeconds())+"-"+Math.random().toString(36).slice(2,5).toUpperCase();
   const unid=$("unid").value.trim(),setor=$("setor").value.trim(),email=$("email").value.trim();
-  const DIAS={[VA]:0,"Até 7 dias":7,"Até 15 dias":15,"Até 30 dias":30,"Mais de 30 dias - SESuite":60};
-  const C={S:"S",N:"N",NA:"A"};const o={},x={};
-  const r=qs.map(q=>{const a=R[q.num];if(q.tipo==="TX"){x[q.num]=a.r.trim();return q.num+"T"}if(a.r!=="S"&&a.obs.trim())o[q.num]=a.obs.trim();return q.num+C[a.r]}).join(",");
-  const ac=qs.filter(q=>R[q.num].r==="N").map(q=>{const a=R[q.num];return [q.num,a.obs.trim(),DIAS[a.prazo]??30,a.resp.trim(),a.prazo===VA?(a.va||"").trim():""]});
-  const data={v:3,apl:{Tema:sel.map(t=>t.replace(/^\d+\.\d+ – /,"")).join(", "),IPS:ips,NC_Alta:n("Alta"),NC_Media:n("Média"),NC_Baixa:n("Baixa")},r,o,x,a:ac};
-  const payload=JSON.stringify(data);const N=3800,parts=[];for(let i=0;i<6;i++){const c=payload.slice(i*N,(i+1)*N);parts.push(c?"~"+c:"")}
-  const v={prog:"IPS_TEMATICO",cod,nome:$("nome").value.trim(),matr:$("matr").value.trim(),unid,setor,email,p1:parts[0],p2:parts[1],p3:parts[2],p4:parts[3],p5:parts[4],p6:parts[5],pol:"Li e concordo com a Política de Uso"};
+  const o={},x={};let r,ac,apl;
+  if(prog==="POC"){
+    const vis=POCQ.filter(q=>pocVis(q)&&PV(q[0]).trim());
+    r=vis.map(q=>{x[q[0]]=PV(q[0]).trim();return q[0]+"T"}).join(",");
+    ac=[];if(PV(85)==="Sim")[95,96,97].forEach(n=>{const b=BANCO.find(b=>b[0]===PV(n));if(!b)return;
+      let dias=b[2];if(n===95&&PV(100)){const t=new Date(PV(100)+"T12:00:00");dias=Math.max(0,Math.round((t-new Date())/864e5))}
+      ac.push([n,"Desvio: "+PV(86)+" | "+PV(87)+" | Como: "+PV(98)+" | Evidência esperada: "+b[1],dias,(PV(101)||b[3]).trim(),"",(n===95?"Ação principal: ":"Ação complementar: ")+b[0],PV(94)])});
+    apl={Tema:"",IPS:null,NC_Alta:0,NC_Media:0,NC_Baixa:0};
+  }else{
+    const qs=perguntas().filter(q=>R[q.num].r&&(q.tipo!=="TX"||R[q.num].r.trim()));const ips=calc();const n=c=>qs.filter(q=>R[q.num].r==="N"&&q.crit===c).length;
+    const DIAS={[VA]:0,"Até 7 dias":7,"Até 15 dias":15,"Até 30 dias":30,"Mais de 30 dias - SESuite":60};const C={S:"S",N:"N",NA:"A"};
+    r=qs.map(q=>{const a=R[q.num];if(q.tipo==="TX"){x[q.num]=a.r.trim();return q.num+"T"}if(a.r!=="S"&&a.obs.trim())o[q.num]=a.obs.trim();return q.num+C[a.r]}).join(",");
+    ac=qs.filter(q=>R[q.num].r==="N").map(q=>{const a=R[q.num];return [q.num,a.obs.trim(),DIAS[a.prazo]??30,a.resp.trim(),a.prazo===VA?(a.va||"").trim():"","",""]});
+    apl={Tema:prog==="IPS"?"":sel.map(t=>t.replace(/^\d+\.\d+ – /,"")).join(", "),IPS:ips,NC_Alta:n("Alta"),NC_Media:n("Média"),NC_Baixa:n("Baixa")};
+  }
+  const payload=JSON.stringify({v:3,apl,r,o,x,a:ac});const N=3800,parts=[];for(let i=0;i<6;i++){const c=payload.slice(i*N,(i+1)*N);parts.push(c?"~"+c:"")}
+  const v={prog,cod,nome:$("nome").value.trim(),matr:$("matr").value.trim(),unid,setor,email,p1:parts[0],p2:parts[1],p3:parts[2],p4:parts[3],p5:parts[4],p6:parts[5],pol:"Li e concordo com a Política de Uso"};
   const url=FORM+Object.keys(v).filter(k=>v[k]).map(k=>"&"+FQ[k]+"="+encodeURIComponent(v[k])).join("");
-  if(url.length>7000){$("e4").textContent="Registro grande demais para um envio. Envie em duas partes (menos temas por vez) ou encurte os textos.";return}
+  if(url.length>7000){$("e4").textContent="Registro grande demais para um envio. Encurte os textos ou envie em duas partes.";return}
   $("relink").href=url;go(5);window.location.href=url;
 }
-function novo(){sel=[];R={};document.querySelectorAll("#temas input").forEach(c=>{c.checked=false});document.querySelectorAll("#temas label").forEach(l=>l.classList.remove("on"));$("aceite").checked=false;$("setor").value="";$("email").value="";go(1)}
+function novo(){sel=[];R={};prog="";document.querySelectorAll("#temas input").forEach(c=>{c.checked=false});document.querySelectorAll("#temas label,.progs button").forEach(l=>l.classList.remove("on"));$("temaBox").classList.add("hide");$("aceite").checked=false;$("setor").value="";$("email").value="";go(1)}
 init();
 </script>
 </body>
