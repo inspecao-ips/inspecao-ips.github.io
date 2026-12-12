@@ -34,6 +34,7 @@ textarea{min-height:70px;resize:vertical}
 .err{color:var(--nok);font-size:13.5px;margin-top:8px;font-weight:600}
 .temas label{display:flex;align-items:center;gap:10px;font-weight:500;margin:0;padding:12px;border:1.5px solid #dbe4e6;border-radius:10px;margin-bottom:8px;cursor:pointer}
 .temas input{width:22px;height:22px;flex:none}
+.tbox{margin:-4px 0 4px;padding:14px 12px 10px;border:1.5px solid var(--pri2);border-top:0;border-radius:0 0 12px 12px;background:#f6fbfb}.tbox h3{margin:0 0 10px;font-size:15px}.temas label small{margin-left:auto;color:var(--mut);font-weight:400;white-space:nowrap}.progs button.on{border-radius:12px 12px 0 0}
 .temas label.on{border-color:var(--pri2);background:#e9f5f6}
 .q{border-top:1px solid #edf1f2;padding:14px 0}
 .q:first-of-type{border-top:0}
@@ -129,11 +130,12 @@ header{background:linear-gradient(135deg,#0f5c63,#13808a)}
     <h2>O que você vai registrar?</h2>
     <p class="hello" id="hello"></p>
     <div class="progs" id="progs">
-      <button onclick="setProg('IPS')" id="pIPS"><span class="ic c1">🏭</span><span class="tx"><b>IPS</b><small>Inspeção mensal do setor · 80 itens</small></span><span class="tm">≈ 20 min</span></button>
+      <button onclick="setProg('IPS')" id="pIPS"><span class="ic c1">🏭</span><span class="tx"><b>IPS</b><small>Escolha os blocos (áreas) que vai inspecionar</small></span><span class="tm">≈ 2 min/bloco</span></button>
+      <div id="ipsBox" class="hide tbox"><h3>Quais blocos vai inspecionar?</h3><div class="temas" id="blocos"></div><button type="button" class="lnk" onclick="todos()">Marcar todos os blocos</button></div>
       <button onclick="setProg('IPS_TEMATICO')" id="pIPS_TEMATICO"><span class="ic c2">🎯</span><span class="tx"><b>IPS Temático</b><small>Escolha um ou mais temas</small></span><span class="tm">≈ 5 min/tema</span></button>
+      <div id="temaBox" class="hide tbox"><h3>Quais temas vai inspecionar?</h3><div class="temas" id="temas"></div></div>
       <button onclick="setProg('POC')" id="pPOC"><span class="ic c3">👀</span><span class="tx"><b>POC</b><small>Observação comportamental</small></span><span class="tm">≈ 10 min</span></button>
     </div>
-    <div id="temaBox" class="hide"><h3>Quais temas?</h3><div class="temas" id="temas"></div></div>
     <div id="e2" class="err"></div>
   </div>
 </section>
@@ -199,7 +201,8 @@ function init(){
   $("unid").innerHTML='<option value="">Toque para escolher a unidade…</option>'+REGS.map(r=>`<optgroup label="${r}">${Object.keys(UNI).filter(u=>UNI[u][0]===r).sort((a,b)=>a.localeCompare(b,"pt")).map(u=>`<option value="${esc(u)}">${esc(u)}</option>`).join("")}</optgroup>`).join("");
   ["nome","matr","email"].forEach(k=>{$(k).value=ls.get("ipspoc_"+k)||""});
   const su=ls.get("ipspoc_unid")||"";if(UNI[su]){$("unid").value=su;setUnid(ls.get("ipspoc_setor")||"")}
-  $("temas").innerHTML=Object.keys(TEMAS).map((t,i)=>`<label id="tl${i}"><input type="checkbox" value="${i}" onchange="togTema(this)"> ${esc(t.replace(/^\d+\.\d+ – /,""))}</label>`).join("");
+  $("temas").innerHTML=Object.keys(TEMAS).map((t,i)=>`<label id="tl${i}"><input type="checkbox" value="${i}" onchange="togTema(this)"> ${esc(t.replace(/^\d+\.\d+ – /,""))}<small>${TEMAS[t].length} itens</small></label>`).join("");
+  $("blocos").innerHTML=Object.keys(IPSG).map((b,i)=>`<label id="bl${i}"><input type="checkbox" value="${i}" onchange="togBloco(this)"> ${esc(b.replace(/^\d+ – /,""))}<small>${IPSG[b].length} itens</small></label>`).join("");
   go(ls.get("ipspoc_pol")==="1.0"?1:0);
   setTimeout(filaEnviar,1500);addEventListener("scroll",blkAtual,{passive:true});
 }
@@ -223,15 +226,18 @@ function avancar(){
     const em=$("email").value.trim(); if(em&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)){$("e1").textContent="E-mail do líder inválido.";return}
     $("e1").textContent="";KEEP.forEach(k=>ls.set("ipspoc_"+k,$(k).value.trim()));return go(2)}
   if(step===2){if(!prog){$("e2").textContent="Escolha IPS, IPS Temático ou POC.";return}
-    if(prog==="IPS_TEMATICO"&&!sel.length){$("e2").textContent="Escolha pelo menos um tema.";return}
+    if(prog!=="POC"&&!sel.length){$("e2").textContent=prog==="IPS"?"Escolha pelo menos um bloco.":"Escolha pelo menos um tema.";return}
     $("e2").textContent="";prog==="POC"?renderPOC():render();return go(3)}
   if(step===3){const m=prog==="POC"?faltaPOC():falta();if(m){$("e3").textContent=m;$("e3").classList.remove("hide");const el=document.querySelector(".falta");if(el)el.scrollIntoView({behavior:"smooth",block:"center"});return}$("e3").classList.add("hide");return go(4)}
   if(step===4){if(!$("aceite").checked){$("e4").textContent="Marque o aceite para enviar.";return}$("e4").textContent="";return enviar()}
 }
-function setProg(p){prog=p;R={};["IPS","IPS_TEMATICO","POC"].forEach(k=>$("p"+k).classList.toggle("on",k===p));$("temaBox").classList.toggle("hide",p!=="IPS_TEMATICO");$("e2").textContent=""}
-function togTema(cb){const i=+cb.value;$("tl"+i).classList.toggle("on",cb.checked);sel=Object.keys(TEMAS).filter((t,j)=>$("tl"+j).querySelector("input").checked)}
+function limpaSel(){sel=[];document.querySelectorAll("#temas input,#blocos input").forEach(c=>{c.checked=false});document.querySelectorAll("#temas label,#blocos label").forEach(l=>l.classList.remove("on"))}
+function setProg(p){if(p!==prog)limpaSel();prog=p;R={};["IPS","IPS_TEMATICO","POC"].forEach(k=>$("p"+k).classList.toggle("on",k===p));$("temaBox").classList.toggle("hide",p!=="IPS_TEMATICO");$("ipsBox").classList.toggle("hide",p!=="IPS");$("e2").textContent=""}
+function togTema(cb){const i=+cb.value;$("e2").textContent="";$("tl"+i).classList.toggle("on",cb.checked);sel=Object.keys(TEMAS).filter((t,j)=>$("tl"+j).querySelector("input").checked)}
+function togBloco(cb){const i=+cb.value;$("e2").textContent="";$("bl"+i).classList.toggle("on",cb.checked);sel=Object.keys(IPSG).filter((t,j)=>$("bl"+j).querySelector("input").checked)}
+function todos(){const all=[...document.querySelectorAll("#blocos input")],marcar=all.some(c=>!c.checked);all.forEach(c=>{c.checked=marcar;togBloco(c)})}
 function grupos(){return prog==="IPS"?IPSG:TEMAS}
-function blocos(){return prog==="IPS"?Object.keys(IPSG):sel}
+function blocos(){return sel}
 function perguntas(){const G=grupos();return blocos().flatMap(t=>G[t].map(q=>({num:q[0],txt:q[1],tipo:q[2],crit:q[3],grp:q[4],tema:t})))}
 
 /* ---------- IPS / IPS Temático ---------- */
@@ -321,7 +327,7 @@ function resumo(){
   $("resIPS").classList.remove("hide");
   const ips=calc(),qs=perguntas();const n=c=>qs.filter(q=>R[q.num].r==="N"&&q.crit===c).length;
   $("rips").textContent=ips===null?"–":ips.toLocaleString("pt-BR")+"%";$("rA").textContent=n("Alta");$("rM").textContent=n("Média");$("rB").textContent=n("Baixa");
-  $("rinfo").textContent=$("unid").value+" · "+$("setor").value+(prog==="IPS_TEMATICO"?" · "+sel.length+" tema(s)":" · IPS mensal");}
+  $("rinfo").textContent=$("unid").value+" · "+$("setor").value+(prog==="IPS_TEMATICO"?" · "+sel.length+" tema(s)":" · "+sel.length+" bloco(s)");}
 function enviar(){
   const d=new Date(),p=n=>String(n).padStart(2,"0");
   const cod=prog+"-"+d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+"-"+p(d.getHours())+p(d.getMinutes())+p(d.getSeconds())+"-"+Math.random().toString(36).slice(2,5).toUpperCase();
@@ -339,7 +345,7 @@ function enviar(){
     const DIAS={[VA]:0,"Até 7 dias":7,"Até 15 dias":15,"Até 30 dias":30,"Mais de 30 dias - SESuite":60};const C={S:"S",N:"N",NA:"A"};
     r=qs.map(q=>{const a=R[q.num];if(q.tipo==="TX"){x[q.num]=a.r.trim();return q.num+"T"}if(a.r!=="S"&&a.obs.trim())o[q.num]=a.obs.trim();return q.num+C[a.r]}).join(",");
     ac=qs.filter(q=>R[q.num].r==="N").map(q=>{const a=R[q.num];return [q.num,a.obs.trim(),DIAS[a.prazo]??30,a.resp.trim(),a.prazo===VA?(a.va||"").trim():"","","",FOTOS[q.num]?EVID+cod+"_"+q.num+".jpg":""]});
-    apl={Tema:prog==="IPS"?"":sel.map(t=>t.replace(/^\d+\.\d+ – /,"")).join(", "),IPS:ips,NC_Alta:n("Alta"),NC_Media:n("Média"),NC_Baixa:n("Baixa")};
+    apl={Tema:prog==="IPS"?sel.map(t=>t.replace(/^\d+ – /,"")).join(", "):sel.map(t=>t.replace(/^\d+\.\d+ – /,"")).join(", "),IPS:ips,NC_Alta:n("Alta"),NC_Media:n("Média"),NC_Baixa:n("Baixa")};
   }
   const payload=JSON.stringify({v:3,apl,r,o,x,a:ac});
   const v={prog,cod,nome:$("nome").value.trim(),matr:$("matr").value.trim(),unid,setor,email,p1:"~"+payload,pol:"Li e concordo com a Política de Uso"};
@@ -372,7 +378,7 @@ function tela(ok,cod){go(5);$("okCod").textContent=cod;$("okIc").textContent=ok?
   $("bRetry").classList.toggle("hide",ok)}
 async function reenviar(){if(!ultimo)return;$("bRetry").disabled=true;const ok=await envia(ultimo.body,ultimo.fotos);$("bRetry").disabled=false;
   if(ok){ls.set("ipspoc_fila",JSON.stringify(getFila().filter(i=>i.cod!==ultimo.cod)))}tela(ok,ultimo.cod)}
-function novo(){sel=[];R={};FOTOS={};prog="";document.querySelectorAll("#temas input").forEach(c=>{c.checked=false});document.querySelectorAll("#temas label,.progs button").forEach(l=>l.classList.remove("on"));$("temaBox").classList.add("hide");$("aceite").checked=false;go(2)}
+function novo(){limpaSel();R={};FOTOS={};prog="";document.querySelectorAll(".progs button").forEach(l=>l.classList.remove("on"));$("temaBox").classList.add("hide");$("ipsBox").classList.add("hide");$("aceite").checked=false;go(2)}
 init();
 </script>
 </body>
