@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f5c63">
+<title>IPS-POC · SMA Viveo</title>
+<style>
+:root{--pri:#0f5c63;--pri2:#13808a;--bg:#f3f6f7;--card:#fff;--txt:#1d2a2e;--mut:#5f7177;--ok:#1e8e4f;--nok:#c8372d;--na:#7b8a8f;--warn:#e8a317;--r:14px}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--txt);font-size:16px;line-height:1.4}
+header{position:sticky;top:0;z-index:10;background:var(--pri);color:#fff;padding:12px 16px 10px;box-shadow:0 2px 8px #0003}
+header h1{margin:0;font-size:17px;font-weight:650}
+header small{opacity:.85;font-size:12.5px}
+.bar{height:6px;background:#ffffff33;border-radius:3px;margin-top:8px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:#fff;transition:width .25s}
+.ipsline{display:flex;justify-content:space-between;font-size:13px;margin-top:6px}
+main{max-width:640px;margin:0 auto;padding:14px 14px 120px}
+.card{background:var(--card);border-radius:var(--r);padding:16px;margin-bottom:12px;box-shadow:0 1px 3px #0001}
+h2{font-size:18px;margin:0 0 10px}
+h3{font-size:14px;margin:18px 0 8px;color:var(--pri);text-transform:uppercase;letter-spacing:.03em}
+label{display:block;font-size:14px;font-weight:600;margin:12px 0 5px}
+label .opt{font-weight:400;color:var(--mut)}
+input,select,textarea{width:100%;font:inherit;padding:12px;border:1.5px solid #cfd9dc;border-radius:10px;background:#fff;color:var(--txt)}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--pri2);box-shadow:0 0 0 3px #13808a22}
+textarea{min-height:70px;resize:vertical}
+.btn{display:block;width:100%;border:0;border-radius:12px;padding:15px;font:inherit;font-weight:650;font-size:16px;cursor:pointer;background:var(--pri);color:#fff}
+.btn:disabled{background:#a9bcc0;cursor:not-allowed}
+.btn.sec{background:#e3ecee;color:var(--pri)}
+.foot{position:fixed;left:0;right:0;bottom:0;background:#fffffff2;backdrop-filter:blur(6px);padding:12px 14px calc(12px + env(safe-area-inset-bottom));box-shadow:0 -2px 10px #0002;z-index:9}
+.foot .in{max-width:640px;margin:0 auto;display:flex;gap:10px}
+.foot .btn{flex:1}
+.hint{font-size:13px;color:var(--mut);margin-top:6px}
+.err{color:var(--nok);font-size:13.5px;margin-top:8px;font-weight:600}
+.temas label{display:flex;align-items:center;gap:10px;font-weight:500;margin:0;padding:12px;border:1.5px solid #dbe4e6;border-radius:10px;margin-bottom:8px;cursor:pointer}
+.temas input{width:22px;height:22px;flex:none}
+.temas label.on{border-color:var(--pri2);background:#e9f5f6}
+.q{border-top:1px solid #edf1f2;padding:14px 0}
+.q:first-of-type{border-top:0}
+.qt{font-size:15.5px;margin-bottom:10px}
+.qt b{color:var(--mut);font-weight:600;margin-right:4px}
+.tag{display:inline-block;font-size:11px;padding:2px 7px;border-radius:20px;margin-left:6px;vertical-align:1px;font-weight:600}
+.tag.Alta{background:#fde4e1;color:#a52a21}.tag.Média{background:#fff1d1;color:#8a5d00}.tag.Baixa{background:#e3f1e8;color:#21673e}
+.sn{display:flex;gap:8px}
+.sn button{flex:1;padding:12px 0;border:1.5px solid #cfd9dc;background:#fff;border-radius:10px;font:inherit;font-weight:650;color:var(--mut);cursor:pointer}
+.sn button.S.on{background:var(--ok);border-color:var(--ok);color:#fff}
+.sn button.N.on{background:var(--nok);border-color:var(--nok);color:#fff}
+.sn button.NA.on{background:var(--na);border-color:var(--na);color:#fff}
+.nc{margin-top:10px;padding:12px;border-radius:10px;background:#fdf1f0;border:1px solid #f3c9c4}
+.nc.na{background:#f2f4f5;border-color:#dde3e5}
+.row2{display:flex;gap:8px}.row2>*{flex:1}
+.pol{font-size:14.5px}.pol li{margin-bottom:7px}
+.big{font-size:44px;font-weight:750;color:var(--pri);text-align:center;margin:6px 0}
+.res{display:flex;gap:8px;text-align:center}.res div{flex:1;background:#f3f6f7;border-radius:10px;padding:10px 4px;font-size:13px}.res b{display:block;font-size:20px}
+.check{display:flex;gap:10px;align-items:flex-start;font-weight:500}
+.check input{width:24px;height:24px;flex:none;margin-top:1px}
+.hide{display:none!important}
+.q.falta{background:#fff6e0;border-radius:10px;padding-left:8px;padding-right:8px}
+.prog{font-size:13px;color:var(--mut);text-align:right;margin-top:-4px;margin-bottom:8px}
+</style>
+</head>
+<body>
+<header>
+  <h1>IPS Temático · SMA Viveo</h1>
+  <small id="sub">Registro de campo</small>
+  <div id="ipsbox" class="hide"><div class="bar"><i id="ipsbar"></i></div><div class="ipsline"><span id="ipstxt">IPS –</span><span id="cnt"></span></div></div>
+</header>
+<main>
+
+<!-- 0. Política -->
+<section id="s0" class="hide">
+  <div class="card">
+    <h2>Política de Uso (v1.0)</h2>
+    <p class="hint" style="margin-top:0">Antes do primeiro registro, leia e aceite:</p>
+    <ol class="pol">
+      <li><b>Uso exclusivo:</b> só para registrar IPS, IPS Temático e POC da Viveo.</li>
+      <li><b>Integridade:</b> registre só o que você viu, no local e na data. Nada de copiar ou inventar respostas.</li>
+      <li><b>Simplicidade:</b> responda com clareza. Na dúvida, fale com o SMA da sua unidade.</li>
+      <li><b>Ações:</b> todo "Não" vira uma ação com responsável e prazo, e precisa ser tratado.</li>
+      <li><b>LGPD:</b> registre a atividade, não a pessoa. Não anote CPF, foto ou dado de saúde de quem foi observado.</li>
+      <li><b>Compliance:</b> siga os procedimentos POP-SEG-001 e POP-SEG-009 e as NRs.</li>
+      <li><b>Proibido:</b> qualquer prática incorreta ou tentativa de burlar o processo.</li>
+    </ol>
+    <p class="hint">Seu aceite é registrado com seu nome e matrícula em cada envio. Política completa no canal SMA - Aplicativos do Teams.</p>
+  </div>
+</section>
+
+<!-- 1. Identificação -->
+<section id="s1" class="hide">
+  <div class="card">
+    <h2>Quem está registrando</h2>
+    <label>Seu nome</label><input id="nome" autocomplete="name" placeholder="Nome e sobrenome">
+    <label>Matrícula</label><input id="matr" inputmode="numeric" placeholder="Sua matrícula">
+    <label>Unidade</label><input id="unid" list="lu" placeholder="Comece a digitar e escolha"><datalist id="lu"></datalist>
+    <label>Setor / área</label><input id="setor" list="ls" placeholder="Escolha ou escreva"><datalist id="ls"></datalist>
+    <label>E-mail do líder da área <span class="opt">(opcional)</span></label><input id="email" type="email" inputmode="email" placeholder="nome@viveo.com.br">
+    <p class="hint">Nome, matrícula e unidade ficam salvos neste celular para o próximo registro.</p>
+    <div id="e1" class="err"></div>
+  </div>
+</section>
+
+<!-- 2. Temas -->
+<section id="s2" class="hide">
+  <div class="card">
+    <h2>Quais temas você vai avaliar?</h2>
+    <div class="temas" id="temas"></div>
+    <div id="e2" class="err"></div>
+  </div>
+</section>
+
+<!-- 3. Perguntas -->
+<section id="s3" class="hide"><div id="qs"></div><div id="e3" class="err card hide"></div></section>
+
+<!-- 4. Resumo -->
+<section id="s4" class="hide">
+  <div class="card">
+    <h2>Resumo</h2>
+    <div class="big" id="rips">–</div>
+    <div class="res"><div><b id="rA">0</b>NC Alta</div><div><b id="rM">0</b>NC Média</div><div><b id="rB">0</b>NC Baixa</div></div>
+    <p class="hint" id="rinfo"></p>
+    <label class="check"><input type="checkbox" id="aceite"> <span>Li e concordo com a Política de Uso e confirmo que as respostas refletem o que observei.</span></label>
+    <div id="e4" class="err"></div>
+  </div>
+  <div class="card hint">Ao tocar em <b>Enviar</b>, abre o formulário oficial da Viveo já preenchido. É só conferir e tocar em <b>Enviar</b> lá também.</div>
+</section>
+
+<!-- 5. Enviado -->
+<section id="s5" class="hide">
+  <div class="card" style="text-align:center">
+    <h2>Quase lá ✔</h2>
+    <p>Se o formulário não abriu, toque abaixo.</p>
+    <a class="btn" id="relink" href="#" style="text-decoration:none">Abrir formulário</a>
+    <p class="hint">Depois de enviar no formulário, o registro aparece no painel do SMA e as ações são criadas automaticamente.</p>
+    <button class="btn sec" onclick="novo()">Fazer novo registro</button>
+  </div>
+</section>
+</main>
+<div class="foot"><div class="in"><button class="btn sec" id="bVoltar" onclick="voltar()">Voltar</button><button class="btn" id="bNext" onclick="avancar()">Continuar</button></div></div>
+
+<script>
+const TEMAS={"03.01 – Câmara Fria": [[1001, "Existe formulário de controle de permanência disponível?", "SN", "Média", "Controle de Permanência"], [1002, "Os registros estão sendo preenchidos corretamente?", "SN", "Média", "Controle de Permanência"], [1003, "O colaborador respeita o limite de 1h40 de permanência?", "SN", "Baixa", "Controle de Permanência"], [1004, "Está sendo realizada pausa térmica de 20 minutos?", "SN", "Baixa", "Controle de Permanência"], [1005, "Os horários registrados conferem com a operação?", "SN", "Baixa", "Controle de Permanência"], [1006, "Japona térmica", "SN", "Baixa", "Utilização de EPIs"], [1007, "Calça térmica", "SN", "Média", "Utilização de EPIs"], [1008, "Balaclava", "SN", "Média", "Utilização de EPIs"], [1009, "Luva térmica", "SN", "Média", "Utilização de EPIs"], [1010, "Bota térmica", "SN", "Média", "Utilização de EPIs"], [1011, "Óculos de proteção", "SN", "Média", "Utilização de EPIs"], [1012, "Protetor auricular", "SN", "Média", "Utilização de EPIs"], [1013, "Meia térmica", "SN", "Média", "Utilização de EPIs"], [1014, "EPIs encontram-se em boas condições?", "SN", "Alta", "Utilização de EPIs"], [1015, "Colaborador utiliza corretamente todos os EPIs?", "SN", "Alta", "Utilização de EPIs"], [1016, "Porta abre pelo lado interno?", "SN", "Média", "Segurança da Câmara Fria"], [1017, "Dispositivo de emergência funcionando?", "SN", "Média", "Segurança da Câmara Fria"], [1018, "Alarme ou sistema de comunicação operacional?", "SN", "Baixa", "Segurança da Câmara Fria"], [1019, "Iluminação de emergência funcionando?", "SN", "Baixa", "Segurança da Câmara Fria"], [1020, "Temperatura conforme especificação?", "SN", "Baixa", "Segurança da Câmara Fria"], [1021, "Câmara apresenta boas condições de limpeza e organização?", "SN", "Baixa", "Segurança da Câmara Fria"], [1022, "Registro de entrega de EPIs atualizado?", "SN", "Média", "Documentação"], [1023, "Formulário de permanência preenchido?", "SN", "Média", "Documentação"], [1024, "Colaborador pertence ao GHE de exposição ao frio?", "SN", "Média", "Documentação"], [1025, "Exames ocupacionais compatíveis com a atividade?", "SN", "Média", "Documentação"], [1026, "Atividade está sendo realizada em Dupla", "SN", "Média", "Documentação"]], "03.02 – Operação em Docas": [[1027, "Veículo posicionado corretamente na doca", "SN", "Média", "Chegada e Preparação da Doca"], [1028, "Freio de estacionamento acionado", "SN", "Média", "Chegada e Preparação da Doca"], [1029, "Motor desligado", "SN", "Média", "Chegada e Preparação da Doca"], [1030, "Calços instalados nas rodas (dianteira e traseira)", "SN", "Média", "Chegada e Preparação da Doca"], [1031, "Chave retirada e entregue ao responsável da doca", "SN", "Média", "Chegada e Preparação da Doca"], [1032, "Piso da área da doca limpo, seco e sem obstáculos", "SN", "Média", "Chegada e Preparação da Doca"], [1033, "Sinalização da doca visível e adequada", "SN", "Média", "Chegada e Preparação da Doca"], [1034, "Iluminação suficiente para a operação", "SN", "Média", "Chegada e Preparação da Doca"], [1035, "EPIs em uso pela equipe (calçado de segurança, luvas, colete)", "SN", "Média", "Chegada e Preparação da Doca"], [1036, "Porta da doca aberta corretamente", "SN", "Média", "Abertura e Operação"], [1037, "Niveladora acionada e travada na posição correta", "SN", "Média", "Abertura e Operação"], [1038, "Empilhadeira/paleteira em condições de uso", "SN", "Média", "Abertura e Operação"], [1039, "Operador de niveladora/empilhadeira capacitado (NR-11 / NR-12)", "SN", "Média", "Abertura e Operação"], [1040, "Capacidade de carga do piso e do veículo respeitada", "SN", "Média", "Abertura e Operação"], [1041, "Equipamentos retirados da área da doca após conclusão", "SN", "Média", "Encerramento e Liberação"], [1042, "Porta da doca fechada", "SN", "Média", "Encerramento e Liberação"], [1043, "Calços retirados das rodas", "SN", "Média", "Encerramento e Liberação"], [1044, "Chave devolvida ao motorista", "SN", "Média", "Encerramento e Liberação"], [1045, "Saída do veículo liberada somente após todos os itens acima confirmados", "SN", "Média", "Encerramento e Liberação"], [1046, "A doca possui a sinalização: \"É proibido pular da doca\"?", "SN", "Média", "Docas"], [1047, "A doca possui a sinalização: \"Não coloque partes do corpo entre o veículo e a doca\"?", "SN", "Média", "Docas"], [1048, "A plataforma está com sinalização de piso com fita zebrada da área segura?", "SN", "Média", "Docas"], [1049, "Na área da botoeira para manuseio da plataforma, existe sinalização de área segura?", "SN", "Média", "Docas"], [1050, "A doca fica fechada quando não há carga e descarga?", "SN", "Média", "Docas"], [1051, "A doca possui algum dispositivo de proteção contra queda?", "SN", "Média", "Docas"]], "03.03 – Combate a Incêndio e Emergência": [[1052, "O equipamento está em boas condições?", "SN", "Alta", "Extintores de Incêndio"], [1053, "Está em prazo de validade?", "SN", "Média", "Extintores de Incêndio"], [1054, "O casco está em boas condições?", "SN", "Média", "Extintores de Incêndio"], [1055, "O lacre está intacto?", "SN", "Média", "Extintores de Incêndio"], [1056, "O equipamento está desobstruído?", "SN", "Média", "Extintores de Incêndio"], [1057, "O equipamento atende aos riscos do local?", "SN", "Alta", "Extintores de Incêndio"], [1058, "A filial possui alarme de emergência?", "SN", "Alta", "Sistema de Combate a Incêndio"], [1059, "É realizado teste no alarme emergência?", "SN", "Alta", "Sistema de Combate a Incêndio"], [1060, "É realizado inspeção nos sprinklers e hidrantes?", "SN", "Alta", "Sistema de Combate a Incêndio"], [1061, "A unidade possui brigada de emergência?", "SN", "Alta", "Brigada de Emergência"], [1062, "A brigada de emergência está com o treinamento dentro da validade?", "SN", "Alta", "Brigada de Emergência"], [1063, "A brigada de emergência está de acordo com o dimensionamento?", "SN", "Alta", "Brigada de Emergência"], [1064, "A brigada de emergência está realizando as reuniões mensais?", "SN", "Alta", "Brigada de Emergência"], [1065, "A brigada de emergência está realizando os simulados conforme procedimento?", "SN", "Alta", "Brigada de Emergência"]], "03.04 – Equipamentos Móveis": [[1066, "Indique o nome do operador.", "TX", null, ""], [1067, "O operador está portando a carteirinha?", "SN", "Alta", ""], [1068, "O ASO do operador está válido?", "SN", "Alta", ""], [1069, "Foi realizado o checklist do equipamento?", "SN", "Alta", ""], [1070, "Durante o checklist, o operador encontrou algum problema no equipamento?", "SN", "Alta", ""], [1071, "O equipamento possui Red Zone?", "SN", "Alta", ""], [1072, "O equipamento possui Blue Spot?", "SN", "Alta", ""], [1073, "O equipamento possui giroflex?", "SN", "Alta", ""], [1074, "O equipamento está em bom estado de conservação?", "SN", "Alta", ""], [1075, "O estado visual da bateria está em conformidade?", "SN", "Alta", ""]], "03.05 – Ficha de EPI": [[1076, "Nome do colaborador.", "TX", null, ""], [1077, "A ficha possui o nome correto do colaborador?", "SN", "Baixa", ""], [1078, "A ficha possui todos os EPIs necessários para a atividade?", "SN", "Baixa", ""], [1079, "Todos os EPIs possuem CA?", "SN", "Baixa", ""], [1080, "Existe algum EPI com necessidade de troca?", "SN", "Baixa", ""], [1081, "Todos os campos estão devidamente preenchidos?", "SN", "Baixa", ""]], "03.06 – Máquinas e Equipamentos": [[1082, "Descreva qual máquina está sendo avaliada.", "TX", null, ""], [1083, "As partes móveis estão devidamente protegidas?", "SN", "Alta", ""], [1084, "As proteções fixas estão íntegras?", "SN", "Alta", ""], [1085, "Os sensores de segurança estão funcionando?", "SN", "Alta", ""], [1086, "A botoeira de emergência está funcionando e é de fácil acesso?", "SN", "Alta", ""], [1087, "O painel elétrico está identificado, trancado e em bom estado?", "SN", "Alta", ""], [1088, "Existem fiações expostas com risco de choque elétrico?", "SN", "Alta", ""], [1089, "O quadro possui botão de desligamento geral para utilização de LOTO?", "SN", "Alta", ""], [1090, "O equipamento possui sistema de aterramento?", "SN", "Alta", ""], [1091, "Os operadores estão utilizando os EPIs adequadamente?", "SN", "Alta", ""], [1092, "Os operadores estão devidamente treinados?", "SN", "Alta", ""], [1093, "Existe algum vazamento aparente?", "SN", "Alta", ""], [1094, "O equipamento possui sinalizações de segurança?", "SN", "Alta", ""]], "03.07 – Paletes de Madeira": [[1095, "Identificação do palete/lote.", "TX", null, ""], [1096, "O palete está livre de pregos expostos?", "SN", "Baixa", ""], [1097, "O palete está livre de farpas que possam causar acidentes?", "SN", "Baixa", ""], [1098, "Todas as tábuas do palete estão íntegras, sem quebras ou rachaduras?", "SN", "Baixa", ""], [1099, "O palete está livre de sinais de fungos ou mofo?", "SN", "Baixa", ""], [1100, "O palete está livre de manchas de óleo, graxa ou produtos químicos?", "SN", "Baixa", ""], [1101, "A madeira do palete está seca e sem sinais de umidade excessiva?", "SN", "Baixa", ""], [1102, "O palete está livre de odores fortes ou sinais aparentes de contaminação?", "SN", "Baixa", ""], [1103, "O palete está estruturalmente firme e estável?", "SN", "Média", ""], [1104, "O palete oferece condições seguras para acondicionamento da carga, sem risco de queda?", "SN", "Média", ""], [1105, "O palete permite movimentação segura com paleteira/empilhadeira?", "SN", "Média", ""], [1106, "O palete está livre de sinais de infestação por insetos ou roedores?", "SN", "Baixa", ""], [1107, "O palete está adequado para uso operacional imediato?", "SN", "Baixa", ""]], "03.08 – Quadros Elétricos": [[1108, "Indique a localização do quadro.", "TX", null, ""], [1109, "O quadro possui sinalização de emergência?", "SN", "Média", ""], [1110, "O quadro está desobstruído?", "SN", "Média", ""], [1111, "O quadro possui sinalização de voltagem?", "SN", "Média", ""], [1112, "O quadro possui sinalização de \"Risco de choque elétrico\"?", "SN", "Média", ""], [1113, "O quadro possui chave para bloqueio LOTO?", "SN", "Alta", ""], [1114, "O quadro está trancado?", "SN", "Média", ""]], "03.09 – Sala de Baterias": [[1115, "O local é ventilado?", "SN", "Média", ""], [1116, "Os carregadores estão em locais apropriados, sem estarem sobre paletes de madeira ou em contato direto com o chão?", "SN", "Baixa", ""], [1117, "Quando utilizadas baterias de chumbo, o local possui contenção para vazamentos?", "SN", "Baixa", ""], [1118, "Possui carrinho para realizar a troca de bateria?", "SN", "Média", ""], [1119, "A área possui sinalização de acesso restrito a pessoas autorizadas?", "SN", "Baixa", ""], [1120, "Possui colaborador fixo para troca de bateria?", "SN", "Baixa", ""], [1121, "As instalações elétricas estão em conformidade?", "SN", "Baixa", ""], [1122, "As baterias estão em bom estado de conservação?", "SN", "Média", ""]], "03.10 – Talha e Ponte Rolante": [[1123, "Operadores treinados e portando a carteirinha", "SN", "Alta", ""], [1124, "Check list do equipamento preenchido corretamente?", "SN", "Alta", ""], [1125, "Check list apresentando alguma avaria que coloca a segurança da operação?", "SN", "Alta", ""], [1126, "Os cabos de aço estão em perfeitas condições de uso?", "SN", "Alta", ""], [1127, "A manutenção preventiva está sendo realizada?", "SN", "Alta", ""]], "03.11 – Caldeira": [[1128, "Operadores da caldeira treinados na NR 13?", "SN", "Alta", ""], [1129, "Inspeção e laudo da caldeira estão em dia?", "SN", "Alta", ""], [1130, "Operadores de pá carregadeira estão com treinamento em dia?", "SN", "Alta", ""], [1131, "Check list da Pá Carregadeira está preenchido corretamente?", "SN", "Alta", ""], [1132, "Check list da Pá carregadeira está apresentando alguma avaria?", "SN", "Alta", ""], [1133, "Área da caldeira está isolada e sinalizada para somente pessoas autorizadas?", "SN", "Alta", ""]], "03.12 – Ergonomia – Escritório / Administrativo": [[1134, "As cadeiras possuem altura regulável?", "SN", "Média", ""], [1135, "Os pés do trabalhador permanecem apoiados no piso ou há apoio para os pés quando necessário?", "SN", "Média", ""], [1136, "A mesa possui altura e dimensões adequadas à atividade?", "SN", "Média", ""], [1137, "O monitor está posicionado em altura e distância adequadas, evitando flexão excessiva do pescoço?", "SN", "Média", ""], [1138, "Para uso habitual de notebook, existe suporte para elevar a tela e teclado/mouse externos?", "SN", "Média", ""], [1139, "A iluminação do ambiente é adequada à atividade realizada?", "SN", "Média", ""], [1140, "Foi realizada medição dos níveis de iluminamento (lux) conforme NHO-11? (lux)", "SN", "Média", ""], [1141, "A temperatura do ambiente está dentro da faixa de conforto aplicável? (20º a 23º)", "SN", "Média", ""], [1142, "Existem pausas previstas de acordo com a atividade e organização do trabalho?", "SN", "Média", ""], [1143, "As pausas são efetivamente realizadas pelos trabalhadores?", "SN", "Média", ""], [1144, "Os colaboradores recebem treinamento/orientação de ergonomia?", "SN", "Média", ""], [1145, "A empresa disponibiliza ginástica laboral ou outra ação de promoção da saúde?", "SN", "Média", ""], [1146, "Existem adaptações necessárias para trabalhadores com necessidades específicas?", "SN", "Média", ""]], "03.13 – Exposição ao Calor": [[1147, "No local, há ventilação forçada ou natural?", "SN", "Média", ""], [1148, "No local, há monitoramento de calor?", "SN", "Média", ""], [1149, "Em dias quentes, há parada para hidratação?", "SN", "Média", ""], [1150, "De acordo com o LTCAT, foram implementadas as melhorias necessárias nos locais que apresentaram resultados fora dos parâmetros estabelecidos", "SN", "Média", ""]], "03.14 – Produtos Químicos": [[1151, "O local possui isolamento, sinalização e demarcação?", "SN", "Média", ""], [1152, "Os produtos químicos estão identificados?", "SN", "Média", ""], [1153, "Há FDS disponível?", "SN", "Média", ""], [1154, "Os colaboradores possuem treinamento no manuseio?", "SN", "Média", ""], [1155, "Há kit de mitigação no local?", "SN", "Média", ""], [1156, "Os colaboradores possuem treinamento de emergências químicas", "SN", "Média", ""], [1157, "O local possui contenção?", "SN", "Média", ""], [1158, "Como é feito o descarte de produtos químicos usados?", "TX", null, ""]], "03.15 – Porta-Paletes": [[1159, "Montantes sem amassamentos ou deformações", "SN", "Alta", ""], [1160, "Longarinas sem avarias ou empenamentos", "SN", "Alta", ""], [1161, "Travas de segurança das longarinas instaladas", "SN", "Alta", ""], [1162, "Sapatas fixadas ao piso", "SN", "Alta", ""], [1163, "Ausência de ferrugem excessiva ou corrosão", "SN", "Alta", ""], [1164, "Protetores de coluna instalados e íntegros", "SN", "Alta", ""], [1165, "Capacidade de carga identificada e legível", "SN", "Alta", ""], [1166, "Paletes armazenados em boas condições", "SN", "Alta", ""], [1167, "Cargas distribuídas uniformemente", "SN", "Alta", ""], [1168, "Ausência de paletes projetados para fora da estrutura", "SN", "Alta", ""], [1169, "Corredores livres de obstruções", "SN", "Alta", ""], [1170, "Não há produtos soltos ou com risco de queda", "SN", "Alta", ""], [1171, "Estrutura alinhada e nivelada", "SN", "Alta", ""], [1172, "Ausência de colisões recentes por empilhadeiras", "SN", "Alta", ""], [1173, "Sinalização da área adequada", "SN", "Alta", ""]]};
+const UNIDADES=["ADM - Blumenau (Sala 7)", "ADM - CMH Participações (Humania)", "ADM - Ribeirão Preto", "CD Akorel", "CD Brasília", "CD Cajamar", "CD Cajamar - Cremer", "CD Cajamar - Hines \"Syslog Novo CD\"", "CD Catalão", "CD Indaial", "CD Jaboatão (Cremer)", "CD Jaboatão dos Guararapes", "CD Londrina", "CD Nova Santa Rita", "CD Pouso Alegre", "CD Ribeirão Preto Especialidades", "CD RN", "CD São João de Meriti", "CD Serra", "CM RN Varejo", "CM Varejo - Rio de Janeiro", "CM Varejo Goiânia", "CM Varejo Valparaíso", "CMH São Paulo - Humania", "Cremer - Blumenau - Loja", "Cremer Blumenau Adesivos", "Cremer Blumenau Plásticos", "Cremer Blumenau Prisma/Lenços", "Cremer Blumenau Têxtil", "Cremer Depósito São Sebastião do Paraíso", "Cremer Pouso Alegre", "Cremer São Paulo", "Cremer São Sebastião do Paraíso", "Cross-docking Araraquara", "Cross-docking Curitiba", "Cross-docking Fortaleza", "Cross-docking Goiânia", "Cross-docking João Pessoa", "Cross-docking Maceió", "Escritório Blumenau", "Escritório Prevena Campinas", "Escritório Ribeirão Preto", "Escritório SP", "Flexicotton - Santo Amaro da Imperatriz", "Health Log - Cajamar / Osasco (G8)", "Health Log Brasília", "Health Log Contagem", "Health Log Jaboatão dos Guararapes", "Health Log Ribeirão Preto", "Health Log Salvador", "Health Log São João de Meriti", "Health Log Serra", "Hosp-Pharma BH - Famap", "Hosp-Pharma Brasília", "Insuma Belo Horizonte", "Insuma Brasília", "Insuma Brooklin", "Insuma Curitiba", "Insuma Moema", "Insuma Palmares - Hosp-Pharma", "Insuma Porto Alegre", "Insuma Ribeirão Preto", "Insuma Rio de Janeiro", "Loja Mafra Moema", "Loja Mafra Nove de Julho", "Loja Mafra Presidente Vargas", "Mafra CD Curitiba", "Mafra Indaial", "Mafra São Paulo (Indianópolis)", "Neve", "PHD Porto Alegre", "Prevena Brasília", "Prevena Goiânia", "Prevena Ribeirão Pires", "Prevena São José do Rio Preto", "Prevena São José dos Pinhais"];
+const SETORES=["Armazenagem", "Expedição", "Docas", "Recebimento", "Cross-docking", "Conferência", "Separação / Picking", "Câmara Fria", "Almoxarifado", "Manutenção", "Produção", "Utilidades", "Caldeira", "Qualidade", "Laboratório", "Montagem", "Oficina", "Loja / Salão de Vendas", "Depósito / Estoque", "Escritório", "Recepção", "Sala de Reuniões", "Área Externa", "Banheiros / Vestiários", "Copa / Cozinha / Refeitório", "Central de Resíduos", "Portaria", "Estacionamento / Pátio", "Escadas e Circulação"];
+</script>
+<script>
+const FORM="https://forms.office.com/Pages/ResponsePage.aspx?id=B2V7yURq3kaaKC2d0yVnhKlh2ciVYmxHs-SBkNO3jxlURE1MNTNUQk5JOFVXVVROREtJTzRBUUNNWC4u";
+const FQ={prog:"r5adedb7c529048ad998139542ef15305",cod:"r4caca506a89942fc9e864b1812ca39f9",nome:"ref20da972b6145e080ed7b37db75aaf3",matr:"r0ff58d513050475c928c3da2b2dd3f98",unid:"r47ed5d8fe39e47eba21336ce71630491",setor:"rbbfae2b338e14ac493b3c8a1c0688a25",email:"re7286bc8b9c342768128148414bf6c9a",p1:"rf814a0b3968b43a5b39191e228fd543b",p2:"rc10f2cee1c7445c3b0f81e0708b83c4c",p3:"ra5cffe7d410f4d6ea7fcab1c29cda579",pol:"ra2c362f9937f4710b4cf0cc92eee7670"};
+const PESO={"Alta":3,"Média":2,"Baixa":1};
+const PRAZOS=["Até 7 dias","Até 15 dias","Até 30 dias","Mais de 30 dias - SESuite"];
+const PRAZO_PAD={"Alta":"Até 7 dias","Média":"Até 15 dias","Baixa":"Até 30 dias"};
+const $=id=>document.getElementById(id);
+const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+let step=0, sel=[], R={};
+
+function init(){
+  $("lu").innerHTML=UNIDADES.map(u=>`<option value="${esc(u)}">`).join("");
+  $("ls").innerHTML=SETORES.map(u=>`<option value="${esc(u)}">`).join("");
+  ["nome","matr","unid"].forEach(k=>{$(k).value=ls.get("ipspoc_"+k)||""});
+  $("temas").innerHTML=Object.keys(TEMAS).map((t,i)=>`<label id="tl${i}"><input type="checkbox" value="${i}" onchange="togTema(this)"> ${esc(t.replace(/^\d+\.\d+ – /,""))}</label>`).join("");
+  go(ls.get("ipspoc_pol")==="1.0"?1:0);
+}
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
+function go(n){step=n;for(let i=0;i<=5;i++)$("s"+i).classList.toggle("hide",i!==n);
+  $("bVoltar").classList.toggle("hide",n===0||n===1&&ls.get("ipspoc_pol")==="1.0"||n===5);
+  $("bNext").classList.toggle("hide",n===5);
+  $("bNext").textContent=n===0?"Li e concordo":n===4?"Enviar":"Continuar";
+  $("ipsbox").classList.toggle("hide",n!==3&&n!==4);
+  $("sub").textContent=["Política de uso","Identificação","Temas","Checklist","Resumo","Envio"][n];
+  if(n===4)resumo(); window.scrollTo(0,0);}
+function voltar(){if(step>0)go(step-1)}
+function avancar(){
+  if(step===0){ls.set("ipspoc_pol","1.0");return go(1)}
+  if(step===1){const f=["nome","matr","unid","setor"].filter(k=>!$(k).value.trim());
+    if(f.length){$("e1").textContent="Preencha nome, matrícula, unidade e setor.";return}
+    if(!UNIDADES.includes($("unid").value.trim())){$("e1").textContent="Escolha a unidade na lista de sugestões.";return}
+    const em=$("email").value.trim(); if(em&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)){$("e1").textContent="E-mail do líder inválido.";return}
+    $("e1").textContent="";["nome","matr","unid"].forEach(k=>ls.set("ipspoc_"+k,$(k).value.trim()));return go(2)}
+  if(step===2){if(!sel.length){$("e2").textContent="Escolha pelo menos um tema.";return}$("e2").textContent="";render();return go(3)}
+  if(step===3){const m=falta();if(m){$("e3").textContent=m;$("e3").classList.remove("hide");const el=document.querySelector(".q.falta");if(el)el.scrollIntoView({behavior:"smooth",block:"center"});return}$("e3").classList.add("hide");return go(4)}
+  if(step===4){if(!$("aceite").checked){$("e4").textContent="Marque o aceite para enviar.";return}$("e4").textContent="";return enviar()}
+}
+function togTema(cb){const i=+cb.value;$("tl"+i).classList.toggle("on",cb.checked);sel=Object.keys(TEMAS).filter((t,j)=>$("tl"+j).querySelector("input").checked)}
+function perguntas(){return sel.flatMap(t=>TEMAS[t].map(q=>({num:q[0],txt:q[1],tipo:q[2],crit:q[3],grp:q[4],tema:t})))}
+function render(){
+  const h=[];
+  sel.forEach(t=>{h.push(`<div class="card"><h2>${esc(t.replace(/^\d+\.\d+ – /,""))}</h2>`);let g=null;
+    TEMAS[t].forEach((q,i)=>{const [num,txt,tipo,crit,grp]=q;if(grp&&grp!==g){g=grp;h.push(`<h3>${esc(grp)}</h3>`)}
+      R[num]=R[num]||{r:"",obs:"",prazo:PRAZO_PAD[crit]||"Até 30 dias",resp:""};
+      h.push(`<div class="q" id="q${num}"><div class="qt"><b>${i+1}.</b>${esc(txt)}${crit?`<span class="tag ${crit}">${crit}</span>`:""}</div>`);
+      if(tipo==="TX")h.push(`<input placeholder="Resposta (opcional)" value="${esc(R[num].r)}" oninput="R[${num}].r=this.value">`);
+      else h.push(`<div class="sn">${["S","N","NA"].map(v=>`<button class="${v}${R[num].r===v?" on":""}" onclick="resp(${num},'${v}')">${v==="S"?"Sim":v==="N"?"Não":"NA"}</button>`).join("")}</div><div id="x${num}"></div>`);
+      h.push(`</div>`)});
+    h.push(`</div>`)});
+  $("qs").innerHTML=h.join("");perguntas().forEach(q=>q.tipo==="SN"&&extra(q.num));calc();
+}
+function crit(num){for(const t of sel){const q=TEMAS[t].find(q=>q[0]===num);if(q)return q[3]}}
+function resp(num,v){R[num].r=R[num].r===v?"":v;document.querySelectorAll(`#q${num} .sn button`).forEach(b=>b.classList.toggle("on",b.classList.contains(R[num].r)));$("q"+num).classList.remove("falta");extra(num);calc()}
+function extra(num){const x=$("x"+num),o=R[num];
+  if(o.r==="N")x.innerHTML=`<div class="nc"><label style="margin-top:0">O que está errado? <span class="opt">(vira ação)</span></label><textarea placeholder="Descreva a não conformidade" oninput="R[${num}].obs=this.value">${esc(o.obs)}</textarea>
+   <div class="row2"><div><label>Prazo</label><select onchange="R[${num}].prazo=this.value">${PRAZOS.map(p=>`<option${p===o.prazo?" selected":""}>${p}</option>`).join("")}</select></div>
+   <div><label>Responsável</label><input placeholder="Nome" value="${esc(o.resp)}" oninput="R[${num}].resp=this.value"></div></div>
+   <p class="hint">Prazo sugerido pela criticidade ${crit(num)}. Pode ajustar.</p></div>`;
+  else if(o.r==="NA")x.innerHTML=`<div class="nc na"><label style="margin-top:0">Por que não se aplica?</label><textarea placeholder="Justificativa" oninput="R[${num}].obs=this.value">${esc(o.obs)}</textarea></div>`;
+  else x.innerHTML="";}
+function calc(){const qs=perguntas().filter(q=>q.tipo==="SN");let s=0,t=0,done=0;
+  qs.forEach(q=>{const r=R[q.num].r,p=PESO[q.crit]||1;if(r)done++;if(r==="S"){s+=p;t+=p}if(r==="N")t+=p});
+  const ips=t?Math.round(s/t*1000)/10:null;$("ipstxt").textContent="IPS "+(ips===null?"–":ips.toLocaleString("pt-BR")+"%");
+  $("ipsbar").style.width=(ips||0)+"%";$("cnt").textContent=done+"/"+qs.length+" respondidas";return ips}
+function falta(){let msg="";document.querySelectorAll(".q.falta").forEach(e=>e.classList.remove("falta"));
+  for(const q of perguntas()){if(q.tipo!=="SN")continue;const o=R[q.num];
+    if(!o.r){$("q"+q.num).classList.add("falta");msg="Ainda tem pergunta sem resposta.";break}
+    if((o.r==="N"||o.r==="NA")&&!o.obs.trim()){$("q"+q.num).classList.add("falta");msg=o.r==="N"?"Descreva o que está errado em cada \"Não\".":"Justifique cada \"NA\".";break}}
+  return msg}
+function resumo(){const ips=calc(),qs=perguntas();const n=c=>qs.filter(q=>R[q.num].r==="N"&&q.crit===c).length;
+  $("rips").textContent=ips===null?"–":ips.toLocaleString("pt-BR")+"%";$("rA").textContent=n("Alta");$("rM").textContent=n("Média");$("rB").textContent=n("Baixa");
+  $("rinfo").textContent=$("unid").value+" · "+$("setor").value+" · "+sel.length+" tema(s)";}
+function enviar(){
+  const d=new Date(),p=n=>String(n).padStart(2,"0");
+  const cod="IPS_TEMATICO-"+d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+"-"+p(d.getHours())+p(d.getMinutes())+p(d.getSeconds())+"-"+Math.random().toString(36).slice(2,5).toUpperCase();
+  const qs=perguntas();const ips=calc();const n=c=>qs.filter(q=>R[q.num].r==="N"&&q.crit===c).length;
+  const payload=JSON.stringify({v:1,tema:sel.map(t=>t.replace(/^\d+\.\d+ – /,"")).join(", "),ips:ips,nca:n("Alta"),ncm:n("Média"),ncb:n("Baixa"),
+    r:qs.filter(q=>R[q.num].r).map(q=>{const o=R[q.num];return q.tipo==="TX"?[q.num,o.r.trim()]:o.r==="N"?[q.num,"N",o.obs.trim(),o.prazo,o.resp.trim()]:o.r==="NA"?[q.num,"NA",o.obs.trim()]:[q.num,"S"]})});
+  const parts=[payload.slice(0,3500),payload.slice(3500,7000),payload.slice(7000,10500)];
+  if(payload.length>10500){$("e4").textContent="Registro grande demais. Divida em dois envios (menos temas).";return}
+  const v={prog:"IPS_TEMATICO",cod,nome:$("nome").value.trim(),matr:$("matr").value.trim(),unid:$("unid").value.trim(),setor:$("setor").value.trim(),email:$("email").value.trim(),p1:parts[0],p2:parts[1],p3:parts[2],pol:"Li e concordo com a Política de Uso"};
+  const url=FORM+Object.keys(v).filter(k=>v[k]).map(k=>"&"+FQ[k]+"="+encodeURIComponent(v[k])).join("");
+  $("relink").href=url;go(5);window.location.href=url;
+}
+function novo(){sel=[];R={};document.querySelectorAll("#temas input").forEach(c=>{c.checked=false});document.querySelectorAll("#temas label").forEach(l=>l.classList.remove("on"));$("aceite").checked=false;$("setor").value="";$("email").value="";go(1)}
+init();
+</script>
+</body>
+</html>
